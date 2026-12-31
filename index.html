@@ -86,6 +86,40 @@
       }
     }
 
+    /* Layer ledakan emot kembang api */
+    .burst-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .burst-particle {
+      position: fixed;
+      font-size: 1.4rem;
+      line-height: 1;
+      user-select: none;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transform: translate(-50%, -50%) scale(0.3);
+      animation: burstFly 0.95s cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+    }
+
+    @keyframes burstFly {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+      }
+      20% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(var(--sc, 1.15)) rotate(var(--rot, 180deg));
+      }
+    }
+
     /* Wrapper utama fokus tampilan HP & aman di-scroll */
     .page-wrapper {
       position: relative;
@@ -109,13 +143,6 @@
       justify-content: center;
       text-align: center;
       width: 100%;
-      transition: opacity 0.45s ease, transform 0.45s ease;
-    }
-
-    .envelope-screen.hide {
-      opacity: 0;
-      transform: scale(0.9) translateY(-16px);
-      pointer-events: none;
     }
 
     .envelope-btn {
@@ -134,8 +161,33 @@
       will-change: transform;
     }
 
-    .envelope-btn:active {
-      transform: scale(0.94);
+    /* Animasi melompat saat amplop diklik */
+    .envelope-btn.jumping {
+      animation: envelopeJump 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes envelopeJump {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+      22% {
+        transform: translateY(10px) scale(0.88, 0.82);
+        opacity: 1;
+      }
+      55% {
+        transform: translateY(-56px) scale(1.16);
+        opacity: 1;
+      }
+      78% {
+        transform: translateY(-42px) scale(1.22) rotate(6deg);
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(-74px) scale(1.32) rotate(-4deg);
+        opacity: 0;
+      }
     }
 
     .envelope-icon {
@@ -155,6 +207,11 @@
       border-radius: 999px;
       border: 1px solid var(--border-soft);
       box-shadow: 0 8px 18px -8px rgba(2, 132, 199, 0.25);
+      transition: opacity 0.25s ease;
+    }
+
+    .envelope-btn.jumping .envelope-label {
+      opacity: 0;
     }
 
     @keyframes envelopeIdle {
@@ -335,24 +392,6 @@
       opacity: 1;
     }
 
-    /* Tombol lewati animasi ketik jika ingin langsung baca */
-    .skip-btn {
-      display: inline-block;
-      margin-top: 14px;
-      background: none;
-      border: none;
-      color: var(--primary);
-      font-size: 0.85rem;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 4px 0;
-      text-decoration: underline;
-    }
-
-    .skip-btn.hidden {
-      display: none;
-    }
-
     /* Jika user mengaktifkan reduced motion di HP */
     @media (prefers-reduced-motion: reduce) {
       .floater, .envelope-btn {
@@ -385,6 +424,9 @@
     <span class="floater f8">✨</span>
   </div>
 
+  <!-- Layer ledakan emot kembang api -->
+  <div id="burst-layer" class="burst-layer" aria-hidden="true"></div>
+
   <main class="page-wrapper">
     <!-- Layar awal: hanya amplop surat -->
     <section id="envelope-screen" class="envelope-screen">
@@ -404,8 +446,6 @@
       <div class="message-box" aria-live="polite">
         <span id="typed-text"></span><span id="cursor" class="cursor"></span>
       </div>
-
-      <button type="button" id="skip-btn" class="skip-btn">Tampilkan semua teks</button>
 
       <div id="actions" class="actions">
         <a
@@ -436,7 +476,7 @@
     // Nomor WhatsApp tujuan (+62 851-3566-8211)
     const WA_NUMBER = "6285135668211";
 
-    // Pesan yang diketik (sudah dirapikan sedikit ejaannya)
+    // Pesan yang diketik
     const MESSAGE = [
       "Hallo Sela...,",
       "Semoga bisa menemukan pekerjaan yang cocok buat kamu ya.",
@@ -462,17 +502,47 @@
     const letterCard = document.getElementById("letter-card");
     const bgMusic = document.getElementById("bg-music");
     const musicBtn = document.getElementById("music-btn");
+    const burstLayer = document.getElementById("burst-layer");
 
     const typedEl = document.getElementById("typed-text");
     const cursorEl = document.getElementById("cursor");
     const actionsEl = document.getElementById("actions");
     const hintEl = document.getElementById("hint");
-    const skipBtn = document.getElementById("skip-btn");
 
     let index = 0;
     let timer = null;
     let finished = false;
     let opened = false;
+
+    function launchFirework(originX, originY) {
+      const emojis = ["💙", "🩵", "✨", "🌸", "🫧", "💌", "✦", "⭐"];
+      const count = 22;
+
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement("span");
+        el.className = "burst-particle";
+        el.textContent = emojis[i % emojis.length];
+
+        // Sebar melingkar seperti kembang api
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const distance = 90 + Math.random() * 115;
+        const dx = Math.cos(angle) * distance;
+        const dy = Math.sin(angle) * distance - 20; // sedikit naik
+        const rot = (Math.random() - 0.5) * 260;
+        const scale = 0.85 + Math.random() * 0.65;
+
+        el.style.left = `${originX}px`;
+        el.style.top = `${originY}px`;
+        el.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+        el.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+        el.style.setProperty("--rot", `${rot.toFixed(0)}deg`);
+        el.style.setProperty("--sc", scale.toFixed(2));
+        el.style.animationDelay = `${(Math.random() * 0.08).toFixed(2)}s`;
+
+        burstLayer.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }
+    }
 
     function finishTyping() {
       if (finished) return;
@@ -480,7 +550,6 @@
       if (timer) clearTimeout(timer);
       typedEl.textContent = MESSAGE;
       cursorEl.classList.add("hidden");
-      skipBtn.classList.add("hidden");
       actionsEl.classList.add("show");
       hintEl.classList.add("show");
     }
@@ -492,10 +561,10 @@
         typedEl.textContent += ch;
         index++;
 
-        // Jeda natural di tanda baca & baris baru
-        let delay = 38;
-        if (ch === "\n") delay = 320;
-        else if (ch === "." || ch === "?" || ch === ",") delay = 240;
+        // Ketik agak pelan & santai dengan jeda natural
+        let delay = 78;
+        if (ch === "\n") delay = 520;
+        else if (ch === "." || ch === "?" || ch === ",") delay = 360;
 
         timer = setTimeout(typeNext, delay);
       } else {
@@ -512,14 +581,26 @@
         musicBtn.textContent = "🔇";
       });
 
-      // Transisi keluar layar amplop, lalu munculkan kartu surat
-      envelopeScreen.classList.add("hide");
+      // Hitung titik tengah ikon amplop untuk ledakan kembang api
+      const iconRect = envelopeBtn.querySelector(".envelope-icon").getBoundingClientRect();
+      const centerX = iconRect.left + iconRect.width / 2;
+      const centerY = iconRect.top + iconRect.height / 2;
+
+      // Jalankan animasi melompat pada amplop
+      envelopeBtn.classList.add("jumping");
+
+      // Ledakkan emot pas di puncak lompatan
+      setTimeout(() => {
+        launchFirework(centerX, centerY - 38);
+      }, 220);
+
+      // Tampilkan kartu pesan setelah amplop selesai melompat
       setTimeout(() => {
         envelopeScreen.style.display = "none";
         letterCard.classList.add("open");
         letterCard.setAttribute("aria-hidden", "false");
-        setTimeout(typeNext, 420);
-      }, 420);
+        setTimeout(typeNext, 500);
+      }, 650);
     }
 
     // Toggle play/pause musik
@@ -534,7 +615,6 @@
     });
 
     envelopeBtn.addEventListener("click", openLetter);
-    skipBtn.addEventListener("click", finishTyping);
   </script>
 </body>
 </html>
